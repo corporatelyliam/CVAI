@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CV Studio</title>
+<link rel="stylesheet" href="cv-builder.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>CV Studio</h1>
+    <p class="sub">Write with AI. Your details stay in this browser unless you run an AI action.</p>
+  </div>
+  <div class="bar">
+    <button id="bClear" type="button">Clear all</button>
+    <button id="bTxt" type="button">Save as .txt</button>
+    <button id="bPrint" type="button" class="pri">Print or save PDF</button>
+  </div>
+</header>
+<main>
+  <div class="col ed" id="ed"></div>
+  <div class="col">
+    <p id="status" role="status" aria-live="polite"></p>
+    <article class="paper" id="paper" aria-label="CV preview"></article>
+  </div>
+</main>
+<script>
+(function(){
+"use strict";
+var KEY="cvstudio.v1";
+var BLANK={name:"",title:"",email:"",phone:"",location:"",summary:"",skills:"",job:"",
+  jobs:[{role:"",company:"",dates:"",bullets:""}],edu:[{school:"",degree:"",dates:""}]};
+var S=load(), sample=null, dl=null;
+
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);return Object.assign(JSON.parse(JSON.stringify(BLANK)),o);}}catch(e){}return JSON.parse(JSON.stringify(BLANK));}
+var t0;function save(){clearTimeout(t0);t0=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},250);}
+function $(id){return document.getElementById(id);}
+function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){if(k==="text")e.textContent=attrs[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k]);}
+  for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c!=null)e.appendChild(typeof c==="string"?document.createTextNode(c):c);}return e;}
+function status(m){$("status").textContent=m||"";}
+var uid=0;
+function field(label,obj,key,o){o=o||{};var id="f"+(++uid);
+  var inp=o.rows?h("textarea",{id:id,rows:o.rows,placeholder:o.ph||""}):h("input",{id:id,type:o.type||"text",placeholder:o.ph||"",autocomplete:o.ac||"off"});
+  inp.value=obj[key]||"";inp.addEventListener("input",function(){obj[key]=inp.value;save();paper();if(key==="job")match();});
+  var w=h("div",{},h("label",{for:id,text:label}),inp);w.input=inp;return w;}
+
+/* ---------- AI ---------- */
+var SYS="You are a careful professional CV editor. Use only facts the candidate supplied. Never invent employers, job titles, dates, qualifications or numbers; where a metric would help, write [add figure]. Reply in plain text only: no markdown, no headings, no preamble.";
+function cvText(){var L=[];if(S.name)L.push(S.name);if(S.title)L.push(S.title);
+  var c=[S.email,S.phone,S.location].filter(Boolean).join(" | ");if(c)L.push(c);
+  if(S.summary)L.push("","PROFILE",S.summary);
+  var js=S.jobs.filter(function(j){return j.role||j.company||j.bullets;});
+  if(js.length){L.push("","EXPERIENCE");js.forEach(function(j){L.push([j.role,j.company].filter(Boolean).join(", ")+(j.dates?" ("+j.dates+")":""));bl(j.bullets).forEach(function(b){L.push("- "+b);});L.push("");});}
+  var es=S.edu.filter(function(e){return e.school||e.degree;});
+  if(es.length){L.push("EDUCATION");es.forEach(function(e){L.push([e.degree,e.school].filter(Boolean).join(", ")+(e.dates?" ("+e.dates+")":""));});L.push("");}
+  if(S.skills)L.push("SKILLS",S.skills);
+  return L.join("\n").trim();}
+function bl(s){return (s||"").split("\n").map(function(x){return x.replace(/^\s*[-•*]\s*/,"").trim();}).filter(Boolean);}
+function suggest(host,text,onApply){var old=host.querySelector(".sug");if(old)old.remove();
+  var box=h("div",{class:"sug"},h("b",{text:"Suggestion. Review it before you use it."}),h("p",{class:"t",text:text}));
+  var row=h("div",{class:"row"});
+  if(onApply)row.appendChild(h("button",{type:"button",class:"pri",text:"Use this",onclick:function(){onApply(text);box.remove();status("Suggestion applied.");}}));
+  row.appendChild(h("button",{type:"button",text:onApply?"Discard":"Close",onclick:function(){box.remove();}}));
+  box.appendChild(row);host.appendChild(box);}
+function ai(btn,host,task,onApply){
+  if(!sample){status("AI actions are not available in this view.");return;}
+  var lab=btn.textContent;btn.disabled=true;btn.textContent="Working…";status("Asking Claude…");
+  var prompt=SYS+"\n\nTask: "+task+"\n\nTarget job description (may be empty):\n"+(S.job||"(none)")+"\n\nCandidate CV so far:\n"+cvText();
+  sample(prompt,{cache:false}).then(function(r){suggest(host,(r.text||"").trim(),onApply);status("Done.");})
+  .catch(function(e){var c=e&&e.code;status(c==="not_granted"?"AI access was declined. You can still edit by hand.":c==="rate_limited"?"Too many requests. Wait a minute, then try again.":"The AI request failed. Check your connection and try again.");})
+  .then(function(){btn.disabled=false;btn.textContent=lab;});}
+
+/* ---------- editor ---------- */
+function sec(title,open){var d=h("details",{});if(open)d.open=true;d.appendChild(h("summary",{text:title}));var b=h("div",{class:"body"});d.appendChild(b);d.body=b;return d;}
+function build(){var ed=$("ed");ed.textContent="";
+  var s1=sec("Contact",true);
+  s1.body.appendChild(h("div",{class:"g2"},field("Full name",S,"name",{ac:"name"}),field("Professional title",S,"title",{ph:"e.g. Operations Manager"})));
+  s1.body.appendChild(h("div",{class:"g2"},field("Email",S,"email",{type:"email",ac:"email"}),field("Phone",S,"phone",{type:"tel",ac:"tel"})));
+  s1.body.appendChild(field("Location",S,"location",{ph:"City, Country"}));ed.appendChild(s1);
+
+  var s2=sec("Target job",true);
+  s2.body.appendChild(field("Paste the job advert",S,"job",{rows:6,ph:"The AI tailors your CV to this text, and the match check below compares it with your CV."}));
+  var m=h("div",{id:"match"});s2.body.appendChild(m);
+  var rv=h("button",{type:"button",text:"Review my CV against this job"});
+  s2.body.appendChild(h("div",{class:"row"},rv));
+  rv.addEventListener("click",function(){if(!S.job.trim()){status("Paste a job advert first.");return;}
+    ai(rv,s2.body,"Compare the CV with the job description. List, in plain lines: the 5 biggest gaps, the important keywords missing from the CV, and 3 specific edits. Be concise and honest. Do not suggest claiming experience the candidate lacks.",null);});
+  ed.appendChild(s2);
+
+  var s3=sec("Profile",true);var sf=field("Professional summary",S,"summary",{rows:5,ph:"3 to 4 sentences."});s3.body.appendChild(sf);
+  var sb=h("button",{type:"button",text:"Draft with AI"});s3.body.appendChild(h("div",{class:"row"},sb));
+  sb.addEventListener("click",function(){ai(sb,s3.body,"Write a professional summary of 3 to 4 sentences for this candidate, tailored to the target job if one is given. Plain prose, first person implied, no clichés.",function(t){S.summary=t;save();sf.input.value=t;paper();});});
+  ed.appendChild(s3);
+
+  var s4=sec("Experience",true);var list=h("div");s4.body.appendChild(list);
+  function drawJobs(){list.textContent="";S.jobs.forEach(function(j,i){
+    var en=h("div",{class:"entry"});
+    en.appendChild(h("div",{class:"g2"},field("Job title",j,"role"),field("Company",j,"company")));
+    en.appendChild(field("Dates",j,"dates",{ph:"e.g. Mar 2021 to Present"}));
+    var bf=field("What you did (one line per point)",j,"bullets",{rows:5});en.appendChild(bf);
+    var ab=h("button",{type:"button",text:"Strengthen with AI"});
+    var rm=h("button",{type:"button",text:"Remove",onclick:function(){S.jobs.splice(i,1);if(!S.jobs.length)S.jobs.push({role:"",company:"",dates:"",bullets:""});save();drawJobs();paper();}});
+    en.appendChild(h("div",{class:"row"},ab,rm));
+    ab.addEventListener("click",function(){if(!j.bullets.trim()){status("Add a few rough points first.");return;}
+      ai(ab,en,"Rewrite ONLY the bullet points for the role \u201c"+(j.role||"unspecified")+"\u201d at \u201c"+(j.company||"unspecified")+"\u201d as 3 to 5 concise, achievement-focused lines, each starting with a strong verb, one per line starting with \u201c- \u201d. Source points:\n"+j.bullets,
+      function(t){j.bullets=bl(t).join("\n");save();bf.input.value=j.bullets;paper();});});
+    list.appendChild(en);});}
+  drawJobs();s4.body.appendChild(h("div",{class:"row"},h("button",{type:"button",text:"Add a role",onclick:function(){S.jobs.push({role:"",company:"",dates:"",bullets:""});save();drawJobs();}})));
+  ed.appendChild(s4);
+
+  var s5=sec("Education",false);var el=h("div");s5.body.appendChild(el);
+  function drawEdu(){el.textContent="";S.edu.forEach(function(e,i){
+    var en=h("div",{class:"entry"});
+    en.appendChild(field("Qualification",e,"degree"));
+    en.appendChild(h("div",{class:"g2"},field("Institution",e,"school"),field("Dates",e,"dates")));
+    en.appendChild(h("div",{class:"row"},h("button",{type:"button",text:"Remove",onclick:function(){S.edu.splice(i,1);if(!S.edu.length)S.edu.push({school:"",degree:"",dates:""});save();drawEdu();paper();}})));
+    el.appendChild(en);});}
+  drawEdu();s5.body.appendChild(h("div",{class:"row"},h("button",{type:"button",text:"Add education",onclick:function(){S.edu.push({school:"",degree:"",dates:""});save();drawEdu();}})));
+  ed.appendChild(s5);
+
+  var s6=sec("Skills",false);s6.body.appendChild(field("Skills, separated by commas",S,"skills",{rows:3}));ed.appendChild(s6);
+  ed.appendChild(h("p",{class:"note",text:"AI actions send the text of your CV and job advert to Claude to generate suggestions. Nothing is applied until you choose “Use this”. Check every suggestion for accuracy before you send a CV to an employer."}));
+  match();}
+
+/* ---------- job match (local, no AI) ---------- */
+var STOP="the and for with that this from have will your you our are was were been their they them into more than also able such who what when where which about over under work working team role must should would could include including within across other these those very well each any all can has not but its out per via etc".split(" ");
+function match(){var m=$("match");if(!m)return;m.textContent="";var jt=(S.job||"").toLowerCase();if(jt.length<40)return;
+  var cnt={};(jt.match(/[a-z][a-z+#.\-]{3,}/g)||[]).forEach(function(w){w=w.replace(/[.\-]+$/,"");if(w.length>3&&STOP.indexOf(w)<0)cnt[w]=(cnt[w]||0)+1;});
+  var keys=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b);}).slice(0,20);if(!keys.length)return;
+  var cv=cvText().toLowerCase(),hit=keys.filter(function(k){return cv.indexOf(k)>-1;}),miss=keys.filter(function(k){return cv.indexOf(k)<0;});
+  var pct=Math.round(hit.length/keys.length*100);
+  m.appendChild(h("p",{class:"note",text:"Keyword coverage: "+pct+"% ("+hit.length+" of "+keys.length+" top terms in the advert). This is a rough guide, not a score from any employer’s system."}));
+  var bar=h("div",{class:"meter"},h("i"));bar.firstChild.style.width=pct+"%";m.appendChild(bar);
+  if(miss.length){var c=h("div",{class:"chips"});miss.forEach(function(k){c.appendChild(h("span",{class:"chip",text:k}));});m.appendChild(h("p",{class:"note",text:"Not yet in your CV. Add only what is true for you:"}));m.appendChild(c);}}
+
+/* ---------- preview ---------- */
+function paper(){var p=$("paper");p.textContent="";
+  var any=S.name||S.title||S.summary||S.skills||S.jobs.some(function(j){return j.role||j.company||j.bullets;})||S.edu.some(function(e){return e.school||e.degree;});
+  if(!any){p.appendChild(h("p",{class:"empty",text:"Your CV appears here as you type. Start with your name and the job you want."}));match();return;}
+  p.appendChild(h("h2",{text:S.name||"Your name"}));
+  if(S.title)p.appendChild(h("div",{class:"role",text:S.title}));
+  var c=[S.email,S.phone,S.location].filter(Boolean).join("  |  ");if(c)p.appendChild(h("div",{class:"contact",text:c}));
+  if(S.summary){p.appendChild(h("h3",{text:"PROFILE"}));p.appendChild(h("p",{text:S.summary}));}
+  var js=S.jobs.filter(function(j){return j.role||j.company||j.bullets;});
+  if(js.length){p.appendChild(h("h3",{text:"EXPERIENCE"}));js.forEach(function(j){
+    p.appendChild(h("div",{class:"eh"},h("span",{text:j.role||"Role"}),h("span",{text:j.dates||""})));
+    if(j.company)p.appendChild(h("div",{class:"es",text:j.company}));
+    var b=bl(j.bullets);if(b.length){var u=h("ul");b.forEach(function(x){u.appendChild(h("li",{text:x}));});p.appendChild(u);}});}
+  var es=S.edu.filter(function(e){return e.school||e.degree;});
+  if(es.length){p.appendChild(h("h3",{text:"EDUCATION"}));es.forEach(function(e){
+    p.appendChild(h("div",{class:"eh"},h("span",{text:e.degree||"Qualification"}),h("span",{text:e.dates||""})));if(e.school)p.appendChild(h("div",{class:"es",text:e.school}));});}
+  if(S.skills){p.appendChild(h("h3",{text:"SKILLS"}));p.appendChild(h("p",{text:S.skills}));}
+  match();}
+
+/* ---------- actions ---------- */
+$("bPrint").addEventListener("click",function(){try{window.print();}catch(e){status("Printing is blocked here. Use Save as .txt, or open this page in its own tab.");}});
+$("bClear").addEventListener("click",function(){if(!confirm("Clear everything you have entered? This cannot be undone."))return;S=JSON.parse(JSON.stringify(BLANK));try{localStorage.removeItem(KEY);}catch(e){}build();paper();status("Cleared.");});
+$("bTxt").addEventListener("click",function(){var t=cvText();if(!t){status("Nothing to save yet.");return;}
+  if(!dl){status("Saving files is not available in this view. Copy the text from the preview instead.");return;}
+  dl.save({filename:(S.name||"cv").replace(/[^\w\-]+/g,"_")+".txt",data:t}).then(function(){status("Saved.");}).catch(function(e){status(e&&e.code==="declined"?"Save cancelled.":"Could not save the file.");});});
+
+build();paper();
+if(window.claude&&claude.use){
+  claude.use("sample").then(function(s){sample=s;if(!s)status("AI actions are not available in this view. Manual editing still works.");}).catch(function(){});
+  claude.use("downloads").then(function(d){dl=d;}).catch(function(){});
+}else{status("AI actions are not available in this view. Manual editing still works.");}
+})();
+</script>
+</body>
+</html>
