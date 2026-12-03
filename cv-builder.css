@@ -1,0 +1,51 @@
+:root{--bg:#eef1f5;--panel:#fff;--ink:#14202e;--mute:#586577;--line:#c9d2dc;--acc:#0f6b6b;--acc-ink:#fff;--warn:#b4501e;--sug:#e6f1f1;--paper:#fff;--paper-ink:#1b1b1b;
+--ui:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;--doc:Georgia,"Times New Roman",serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e141c;--panel:#17202b;--ink:#e6ebf1;--mute:#9aa7b8;--line:#2b3846;--acc:#3fb5b0;--acc-ink:#06201f;--warn:#e69163;--sug:#16302f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e141c;--panel:#17202b;--ink:#e6ebf1;--mute:#9aa7b8;--line:#2b3846;--acc:#3fb5b0;--acc-ink:#06201f;--warn:#e69163;--sug:#16302f;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.01em}
+.sub{color:var(--mute);font-size:13px;margin:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.55;cursor-not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(340px,520px) 1fr;gap:20px;padding:20px;max-width:1500px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr;padding:12px}}
+.col{min-width:0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+.body{padding:2px 14px 14px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 0}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:3px}
+textarea{resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.entry{border:1px solid var(--line);border-radius:8px;padding:2px 12px 12px;margin-top:12px}
+.sug{margin-top:10px;background:var(--sug);border:1px solid var(--acc);border-radius:8px;padding:10px 12px}
+.sug .t{white-space:pre-wrap;font-size:14px;margin:0 0 8px}
+.sug b{font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--warn);color:var(--warn);border-radius:99px;padding:1px 10px;font-size:12.5px}
+.meter{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--acc);width:0}
+#status{min-height:1.4em;font-size:13px;color:var(--mute);margin:0 0 10px}
+.note{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+.paper{background:var(--paper);color:var(--paper-ink);font-family:var(--doc);padding:44px 48px;max-width:794px;min-height:600px;margin:0 auto;border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.12);line-height:1.45;font-size:14px}
+.paper h2{font-size:26px;margin:0;letter-spacing:.01em}
+.paper .role{font-size:15px;color:#333;margin:2px 0 4px}
+.paper .contact{font-size:12.5px;color:#444;margin:0 0 6px}
+.paper h3{font-size:13px;margin:18px 0 6px;padding-bottom:3px;border-bottom:1.5px solid #1b1b1b;letter-spacing:.06em}
+.paper .eh{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.paper .eh span:last-child{font-weight:400;color:#444;white-space:nowrap}
+.paper .es{color:#333;font-style:italic}
+.paper ul{margin:4px 0 8px;padding-left:20px}
+.paper p{margin:4px 0}
+.empty{color:#777;font-style:italic}
+@media (max-width:600px){.paper{padding:24px 20px}.g2{grid-template-columns:1fr}}
+@media print{body{background:#fff}header,.col.ed,#status{display:none}main{display:block;padding:0}.paper{border:0;box-shadow:none;padding:0;max-width:none}}
